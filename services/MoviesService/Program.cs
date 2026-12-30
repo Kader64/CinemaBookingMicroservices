@@ -23,13 +23,11 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.UseOpenApiUi(config => config.OpenApiSpecPath = "/openapi/v1.json");
-}
 
-// To avoid migrations for now.
-using (var scope = app.Services.CreateScope())
-{
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<MoviesDbContext>();
-    db.Database.EnsureCreated();
+    await db.Database.MigrateAsync();
+    await MoviesDbSeeder.SeedAsync(db);
 }
 
 app.MapHealthChecks("/health");
