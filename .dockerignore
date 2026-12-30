@@ -1,0 +1,14 @@
+```text
+**/bin
+**/obj
+.git
+.gitignore
+.vs
+.vscode
+.idea
+**/*.user
+**/*.suo
+**/node_modules
+**/*.log
+docker-compose.yml
+README.md

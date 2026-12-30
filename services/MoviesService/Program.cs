@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using MoviesService.Data;
 using OpenApiUi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,6 +8,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+
+builder.Services.AddDbContext<MoviesDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("MoviesDb")));
 
 // TODO: Add DbContext (PostgreSQL - movies_db)
 // TODO: Add Redis caching
@@ -17,15 +22,16 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.UseOpenApiUi(config =>
-    {
-        config.OpenApiSpecPath = "/openapi/v1.json";
-    });
+    app.UseOpenApiUi(config => config.OpenApiSpecPath = "/openapi/v1.json");
 }
 
-app.UseHttpsRedirection();
+// To avoid migrations for now.
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<MoviesDbContext>();
+    db.Database.EnsureCreated();
+}
 
-app.UseAuthorization();
+app.MapHealthChecks("/health");
 app.MapControllers();
-
 app.Run();

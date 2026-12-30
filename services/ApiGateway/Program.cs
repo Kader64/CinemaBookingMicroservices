@@ -1,11 +1,12 @@
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHealthChecks();
+builder.Services.AddReverseProxy()
+    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 // TODO: Add CORS policy
 // TODO: Add Rate Limiting
 // TODO: Add JWT Authentication
 // TODO: Add Authorization policies
-// TODO: Add YARP Reverse Proxy (+ in appsettings.json)
 // TODO: Add Logging
 
 
@@ -19,6 +20,5 @@ var app = builder.Build();
 app.MapHealthChecks("/health");
 app.MapGet("/", () => Results.Ok("API Gateway is running"));
 
-
-// TODO: Enable YARP Reverse Proxy
+app.MapReverseProxy();
 app.Run();
