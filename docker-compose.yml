@@ -1,21 +1,202 @@
-# For now this compose file will be development only; in the future move dev ports to docker-compose.override.yml
 services:
+  # Dbs & Infrastructure
+  auth-db:
+    image: postgres:18-alpine
+    container_name: auth-db
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: cinema_user
+      POSTGRES_PASSWORD: cinema_password
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cinema_user -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cinema-network
+
   movies-db:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     container_name: movies-db
     environment:
       POSTGRES_DB: movies_db
-      POSTGRES_USER: cinema
-      POSTGRES_PASSWORD: cinema_dev_password
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: cinema_user
+      POSTGRES_PASSWORD: cinema_password
     volumes:
-      - movies-db-data:/var/lib/postgresql/data
+      - postgres_movies_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cinema -d movies_db"]
+      test: ["CMD-SHELL", "pg_isready -U cinema_user -d movies_db"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 5
+    networks:
+      - cinema-network
+
+  bookings-db:
+    image: postgres:18-alpine
+    container_name: bookings-db
+    environment:
+      POSTGRES_DB: bookings_db
+      POSTGRES_USER: cinema_user
+      POSTGRES_PASSWORD: cinema_password
+    volumes:
+      - postgres_bookings_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cinema_user -d bookings_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cinema-network
+
+  payments-db:
+    image: postgres:18-alpine
+    container_name: payments-db
+    environment:
+      POSTGRES_DB: payments_db
+      POSTGRES_USER: cinema_user
+      POSTGRES_PASSWORD: cinema_password
+    volumes:
+      - postgres_payments_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cinema_user -d payments_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cinema-network
+
+  redis:
+    image: redis:8-alpine
+    container_name: cinema-redis
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cinema-network
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: cinema-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "15672:15672" # Podgląd kolejek dla rekrutera
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cinema-network
+
+  # MicroServices (.NET 10)
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: cinema-api-gateway
+    ports:
+      - "5000:8080"
+    depends_on:
+      - auth-service
+      - movies-service
+      - booking-service
+      - payment-service
+    networks:
+      - cinema-network
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: cinema-auth-service
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=auth-db;Port=5432;Database=auth_db;Username=cinema_user;Password=cinema_password
+      - Jwt__Secret=SUPER_SECRET_KEY_MINIMUM_32_CHARS_LONG_CHANGE_IN_PROD
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    networks:
+      - cinema-network
+
+  movies-service:
+    build:
+      context: ./services/movies-service
+      dockerfile: Dockerfile
+    container_name: cinema-movies-service
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=movies-db;Port=5432;Database=movies_db;Username=cinema_user;Password=cinema_password
+    depends_on:
+      movies-db:
+        condition: service_healthy
+    networks:
+      - cinema-network
+
+  booking-service:
+    build:
+      context: ./services/booking-service
+      dockerfile: Dockerfile
+    container_name: cinema-booking-service
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=bookings-db;Port=5432;Database=bookings_db;Username=cinema_user;Password=cinema_password
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+      - Jwt__Secret=SUPER_SECRET_KEY_MINIMUM_32_CHARS_LONG_CHANGE_IN_PROD
+    depends_on:
+      bookings-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - cinema-network
+
+  payment-service:
+    build:
+      context: ./services/payment-service
+      dockerfile: Dockerfile
+    container_name: cinema-payment-service
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=payments-db;Port=5432;Database=payments_db;Username=cinema_user;Password=cinema_password
+    depends_on:
+      payments-db:
+        condition: service_healthy
+    networks:
+      - cinema-network
+
+  notification-service:
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    container_name: cinema-notification-service
+    environment:
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - cinema-network
 
 volumes:
-  movies-db-data:
+  postgres_auth_data:
+  postgres_movies_data:
+  postgres_bookings_data:
+  postgres_payments_data:
+  redis_data:
+  rabbitmq_data:
+
+networks:
+  cinema-network:
+    driver: bridge
