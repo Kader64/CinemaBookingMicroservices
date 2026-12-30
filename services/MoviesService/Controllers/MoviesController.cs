@@ -7,14 +7,9 @@ namespace MoviesService.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class MoviesController : ControllerBase
+public class MoviesController(MoviesDbContext db) : ControllerBase
 {
-    private readonly MoviesDbContext _db;
-
-    public MoviesController(MoviesDbContext db)
-    {
-        _db = db;
-    }
+    private readonly MoviesDbContext _db = db;
 
     [HttpGet]
     public async Task<ActionResult<List<MovieDto>>> GetMovies(CancellationToken ct)
