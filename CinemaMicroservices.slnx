@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="services/ApiGateway/ApiGateway.csproj"/>
+  <Project Path="services/MoviesService/MoviesService.csproj"/>
+  <Folder Name="/Solution Items/">
+    <File Path="docker-compose.yml"/>
+    <File Path="README.md"/>
+    <File Path=".gitignore"/>
+  </Folder>
+</Solution>
