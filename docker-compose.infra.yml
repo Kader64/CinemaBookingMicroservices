@@ -9,7 +9,7 @@ services:
   #   ports:
   #     - "5432:5432"
   #   volumes:
-  #     - postgres_auth_data:/var/lib/postgresql/data
+  #     - postgres_auth_data:/var/lib/postgresql
   #   healthcheck:
   #     test: ["CMD-SHELL", "pg_isready -U cinema_user -d auth_db"]
   #     interval: 5s
@@ -26,7 +26,7 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - postgres_movies_data:/var/lib/postgresql/data
+      - postgres_movies_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cinema_user -d movies_db"]
       interval: 5s
@@ -43,7 +43,7 @@ services:
   #   ports:
   #     - "5434:5432"
   #   volumes:
-  #     - postgres_bookings_data:/var/lib/postgresql/data
+  #     - postgres_bookings_data:/var/lib/postgresql
   #   healthcheck:
   #     test: ["CMD-SHELL", "pg_isready -U cinema_user -d bookings_db"]
   #     interval: 5s
@@ -60,7 +60,7 @@ services:
   #   ports:
   #     - "5435:5432"
   #   volumes:
-  #     - postgres_payments_data:/var/lib/postgresql/data
+  #     - postgres_payments_data:/var/lib/postgresql
   #   healthcheck:
   #     test: ["CMD-SHELL", "pg_isready -U cinema_user -d payments_db"]
   #     interval: 5s
